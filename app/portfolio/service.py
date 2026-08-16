@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Dict, List
 
@@ -12,7 +12,7 @@ class PortfolioService:
         self.realized_pnl = Decimal("0")
         self.snapshots: List[PortfolioSnapshot] = []
 
-    def update_with_fill(self, fill: Fill):
+    def update_with_fill(self, fill: Fill) -> None:
         symbol = fill.symbol
         if symbol not in self.positions:
             self.positions[symbol] = Position(
@@ -34,7 +34,8 @@ class PortfolioService:
             # Update average entry price and quantity
             new_total_cost = (pos.quantity * pos.average_price) + (fill.quantity * fill.price)
             pos.quantity += fill.quantity
-            pos.average_price = new_total_cost / pos.quantity
+            if pos.quantity > 0:
+                pos.average_price = new_total_cost / pos.quantity
             self.cash -= fill.quantity * fill.price
         else:
             # Update quantity and realize P&L
@@ -50,7 +51,7 @@ class PortfolioService:
 
         self.update_market_prices({symbol: fill.price})
 
-    def update_market_prices(self, prices: Dict[str, Decimal]):
+    def update_market_prices(self, prices: Dict[str, Decimal]) -> None:
         for symbol, price in prices.items():
             if symbol in self.positions:
                 pos = self.positions[symbol]
@@ -68,13 +69,13 @@ class PortfolioService:
         total_equity = self.cash + positions_value
 
         snapshot = PortfolioSnapshot(
-            timestamp=datetime.now(),
+            timestamp=datetime.now(timezone.utc),
             total_equity=total_equity,
             cash=self.cash,
-            positions_value=positions_value,
-            unrealized_pnl=unrealized_pnl,
+            positions_value=Decimal(str(positions_value)),
+            unrealized_pnl=Decimal(str(unrealized_pnl)),
             realized_pnl=self.realized_pnl,
-            gross_exposure=gross_exposure,
+            gross_exposure=Decimal(str(gross_exposure)),
         )
         self.snapshots.append(snapshot)
         return snapshot

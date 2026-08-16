@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Any, Dict
 
@@ -25,22 +25,20 @@ class TradingAgent:
         self.portfolio = portfolio
         self.risk = risk_engine
         self.daily_orders = 0
-        self.current_date = datetime.now().date()
+        self.current_date = datetime.now(timezone.utc).date()
 
     def run_once(self, symbol: str, strategy: Strategy) -> Dict[str, Any]:
         # Reset daily orders if new day
-        now = datetime.now()
+        now = datetime.now(timezone.utc)
         if self.current_date != now.date():
             self.current_date = now.date()
             self.daily_orders = 0
 
         # 1. Fetch latest data
         # In a real app, we'd fetch enough bars for the indicators
-        bars = self.data_provider.get_bars(
-            symbol,
-            now - strategy.parameters.get("lookback", datetime.now() - datetime(2020, 1, 1)),
-            now,
-        )
+        default_start = now - datetime(2020, 1, 1, tzinfo=timezone.utc)
+        lookback = strategy.parameters.get("lookback", default_start)
+        bars = self.data_provider.get_bars(symbol, now - lookback, now)
 
         if not bars:
             return {"status": "error", "message": "No market data available"}

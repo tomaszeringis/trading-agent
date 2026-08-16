@@ -1,4 +1,4 @@
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 import pandas as pd
 
@@ -7,7 +7,7 @@ from app.strategies.base import Strategy
 
 
 class RSIStrategy(Strategy):
-    def __init__(self, strategy_id: str, parameters: Dict[str, Any] = None):
+    def __init__(self, strategy_id: str, parameters: Optional[Dict[str, Any]] = None):
         super().__init__(strategy_id, parameters)
         self.window = self.parameters.get("window", 14)
         self.overbought = self.parameters.get("overbought", 70)

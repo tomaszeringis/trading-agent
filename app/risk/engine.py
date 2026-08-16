@@ -1,12 +1,12 @@
 from decimal import Decimal
-from typing import Dict, List
+from typing import Any, Dict, List, Optional
 
 from app.core.config import settings
 from app.models.domain import OrderIntent, PortfolioSnapshot, Position, RiskDecision, Side
 
 
 class RiskEngine:
-    def __init__(self, config: Dict = None):
+    def __init__(self, config: Optional[Dict[str, Any]] = None):
         self.config = config or {}
         self.max_position_pct = Decimal(
             str(self.config.get("max_position_pct", settings.MAX_POSITION_PCT))
@@ -70,10 +70,11 @@ class RiskEngine:
         # Max position size check
         equity = portfolio.total_equity
         if order_notional > equity * self.max_position_pct:
+            limit = equity * self.max_position_pct
             return RiskDecision(
                 approved=False,
                 reason_code="MAX_POSITION_EXCEEDED",
-                message=f"Order notional {order_notional} exceeds max position limit of {equity * self.max_position_pct}",
+                message=f"Order notional {order_notional} exceeds max position limit of {limit}",
             )
 
         # Max gross exposure check
@@ -85,10 +86,11 @@ class RiskEngine:
             new_exposure = max(Decimal("0"), current_exposure - order_notional)
 
         if new_exposure > equity * self.max_gross_exposure_pct:
+            limit = equity * self.max_gross_exposure_pct
             return RiskDecision(
                 approved=False,
                 reason_code="MAX_EXPOSURE_EXCEEDED",
-                message=f"New gross exposure {new_exposure} exceeds limit of {equity * self.max_gross_exposure_pct}",
+                message=f"New gross exposure {new_exposure} exceeds limit of {limit}",
             )
 
         # Buying power check
@@ -98,5 +100,19 @@ class RiskEngine:
                 reason_code="INSUFFICIENT_FUNDS",
                 message=f"Insufficient cash: {portfolio.cash} < {order_notional}",
             )
+
+        # Selling power check (long-only)
+        if intent.side == Side.SELL:
+            current_pos = next((p for p in positions if p.symbol == intent.symbol), None)
+            qty_available = current_pos.quantity if current_pos else Decimal("0")
+            if qty_available < intent.quantity:
+                return RiskDecision(
+                    approved=False,
+                    reason_code="INSUFFICIENT_POSITION",
+                    message=(
+                        f"Insufficient position for {intent.symbol}: "
+                        f"{qty_available} < {intent.quantity}"
+                    ),
+                )
 
         return RiskDecision(approved=True, message="Order approved by risk engine")

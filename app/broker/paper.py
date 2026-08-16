@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from decimal import Decimal
 from typing import List
 
@@ -22,7 +22,7 @@ class PaperBroker(Broker):
             order.status = OrderStatus.FILLED
 
             # Simulate slippage
-            executed_price = order.price
+            executed_price = order.price or Decimal("0")
             if order.side == Side.BUY:
                 executed_price *= 1 + self.slippage_pct
             else:
@@ -38,10 +38,10 @@ class PaperBroker(Broker):
                 quantity=order.quantity,
                 price=executed_price,
                 commission=commission,
-                slippage=executed_price - order.price
+                slippage=executed_price - (order.price or Decimal("0"))
                 if order.side == Side.BUY
-                else order.price - executed_price,
-                timestamp=datetime.now(),
+                else (order.price or Decimal("0")) - executed_price,
+                timestamp=datetime.now(timezone.utc),
             )
             self.fills.append(fill)
 

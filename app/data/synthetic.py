@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from typing import List, Optional
 
@@ -65,6 +65,6 @@ class SyntheticMarketDataProvider(MarketDataProvider):
 
     def get_latest_bar(self, symbol: str) -> Optional[Bar]:
         # For simplicity, generate one bar for current time
-        now = datetime.now()
+        now = datetime.now(timezone.utc)
         bars = self.get_bars(symbol, now - timedelta(days=1), now)
         return bars[-1] if bars else None

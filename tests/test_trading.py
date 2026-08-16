@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from decimal import Decimal
 
 from app.models.domain import Bar, OrderIntent, OrderType, PortfolioSnapshot, Side
@@ -14,7 +14,7 @@ def test_sma_strategy_signals():
     bars = [
         Bar(
             symbol="AAPL",
-            timestamp=datetime.now(),
+            timestamp=datetime.now(timezone.utc),
             open=Decimal("110"),
             high=Decimal("110"),
             low=Decimal("110"),
@@ -23,7 +23,7 @@ def test_sma_strategy_signals():
         ),
         Bar(
             symbol="AAPL",
-            timestamp=datetime.now(),
+            timestamp=datetime.now(timezone.utc),
             open=Decimal("105"),
             high=Decimal("105"),
             low=Decimal("105"),
@@ -32,7 +32,7 @@ def test_sma_strategy_signals():
         ),
         Bar(
             symbol="AAPL",
-            timestamp=datetime.now(),
+            timestamp=datetime.now(timezone.utc),
             open=Decimal("100"),
             high=Decimal("100"),
             low=Decimal("100"),
@@ -41,7 +41,7 @@ def test_sma_strategy_signals():
         ),
         Bar(
             symbol="AAPL",
-            timestamp=datetime.now(),
+            timestamp=datetime.now(timezone.utc),
             open=Decimal("105"),
             high=Decimal("105"),
             low=Decimal("105"),
@@ -50,7 +50,7 @@ def test_sma_strategy_signals():
         ),
         Bar(
             symbol="AAPL",
-            timestamp=datetime.now(),
+            timestamp=datetime.now(timezone.utc),
             open=Decimal("110"),
             high=Decimal("110"),
             low=Decimal("110"),
@@ -70,7 +70,7 @@ def test_sma_strategy_signals():
 def test_risk_engine_rejection():
     risk = RiskEngine(config={"max_position_pct": 0.1})
     portfolio = PortfolioSnapshot(
-        timestamp=datetime.now(),
+        timestamp=datetime.now(timezone.utc),
         total_equity=Decimal("100000"),
         cash=Decimal("100000"),
         positions_value=Decimal("0"),
@@ -109,7 +109,7 @@ def test_portfolio_accounting():
         price=Decimal("150"),
         commission=Decimal("5"),
         slippage=Decimal("0"),
-        timestamp=datetime.now(),
+        timestamp=datetime.now(timezone.utc),
     )
 
     portfolio.update_with_fill(fill)

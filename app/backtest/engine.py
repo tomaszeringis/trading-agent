@@ -1,6 +1,7 @@
+import datetime
 import uuid
 from decimal import Decimal
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 import pandas as pd
 
@@ -23,7 +24,7 @@ class BacktestEngine:
         self.broker = PaperBroker(commission_pct, slippage_pct)
         self.risk = RiskEngine()
         self.daily_orders = 0
-        self.current_date = None
+        self.current_date: Optional[datetime.date] = None
 
     def run(self, symbol: str, bars: List[Bar], strategy: Strategy) -> Dict[str, Any]:
         results = []

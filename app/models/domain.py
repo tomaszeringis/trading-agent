@@ -1,7 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
 from enum import Enum
-from typing import Dict, Optional
+from typing import Any, Dict, Optional
 
 from pydantic import BaseModel
 
@@ -56,7 +56,7 @@ class RiskDecision(BaseModel):
     approved: bool
     reason_code: Optional[str] = None
     message: Optional[str] = None
-    metrics: Dict = {}
+    metrics: Dict[str, Any] = {}
 
 
 class Order(BaseModel):

@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
 import pandas as pd
@@ -54,7 +54,7 @@ elif page == "Backtest":
 
     if st.button("Run Backtest"):
         provider = SyntheticMarketDataProvider()
-        end = datetime.now()
+        end = datetime.now(timezone.utc)
         start = end - timedelta(days=days)
         bars = provider.get_bars(symbol, start, end)
 

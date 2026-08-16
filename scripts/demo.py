@@ -1,6 +1,6 @@
 import os
 import sys
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
 # Add project root to path
@@ -22,7 +22,7 @@ def run_demo():
     # 2. Generate Data
     print("Generating synthetic market data for AAPL...")
     provider = SyntheticMarketDataProvider(seed=42)
-    end = datetime.now()
+    end = datetime.now(timezone.utc)
     start = end - timedelta(days=100)
     bars = provider.get_bars("AAPL", start, end)
     print(f"Generated {len(bars)} bars.")
@@ -47,9 +47,12 @@ def run_demo():
     if results["fills"]:
         print("\nLast 5 Trades:")
         for fill in results["fills"][-5:]:
-            print(
-                f"  {fill['timestamp']} - {fill['side']} {fill['quantity']} {fill['symbol']} @ {fill['price']:.2f}"
-            )
+            ts = fill["timestamp"]
+            side = fill["side"]
+            qty = fill["quantity"]
+            sym = fill["symbol"]
+            px = fill["price"]
+            print(f"  {ts} - {side} {qty} {sym} @ {px:.2f}")
 
     print("\nDemo completed successfully!")
 
