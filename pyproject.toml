@@ -1,0 +1,36 @@
+[project]
+name = "trading-agent"
+version = "0.1.0"
+description = "A self-hosted trading research and paper-trading application"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.100.0",
+    "uvicorn>=0.22.0",
+    "pydantic>=2.0.0",
+    "pydantic-settings>=2.0.0",
+    "sqlalchemy>=2.0.0",
+    "pandas>=2.0.0",
+    "numpy>=1.24.0",
+    "httpx>=0.24.0",
+    "streamlit>=1.24.0",
+    "python-dotenv>=1.0.0",
+    "alembic>=1.11.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4.0",
+    "ruff>=0.0.280",
+    "mypy>=1.4.0",
+]
+
+[tool.ruff]
+select = ["E", "F", "B", "I"]
+ignore = []
+line-length = 100
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+ignore_missing_imports = true
