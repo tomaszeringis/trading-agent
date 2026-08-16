@@ -41,7 +41,7 @@ class PaperBroker(Broker):
                 slippage=executed_price - (order.price or Decimal("0"))
                 if order.side == Side.BUY
                 else (order.price or Decimal("0")) - executed_price,
-                timestamp=datetime.now(timezone.utc),
+                timestamp=order.created_at,
             )
             self.fills.append(fill)
 

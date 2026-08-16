@@ -23,7 +23,7 @@ def run_demo():
     print("Generating synthetic market data for AAPL...")
     provider = SyntheticMarketDataProvider(seed=42)
     end = datetime.now(timezone.utc)
-    start = end - timedelta(days=100)
+    start = end - timedelta(days=300)
     bars = provider.get_bars("AAPL", start, end)
     print(f"Generated {len(bars)} bars.")
 
