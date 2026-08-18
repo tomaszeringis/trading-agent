@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 
 from app.data.provider import MarketDataProvider
-from app.models.domain import Bar
+from app.models.domain import Bar, Quote
 
 
 class SyntheticMarketDataProvider(MarketDataProvider):
@@ -20,12 +20,21 @@ class SyntheticMarketDataProvider(MarketDataProvider):
 
         delta = end - start
         if timeframe == "1d":
-            periods = delta.days
-            freq = "D"
+            periods = max(1, delta.days)
+            freq = "d"
+        elif timeframe == "1h":
+            periods = max(1, int(delta.total_seconds() / 3600))
+            freq = "h"
+        elif "Min" in timeframe:
+            try:
+                mins = int(timeframe.replace("Min", ""))
+            except ValueError:
+                mins = 5
+            periods = max(1, int(delta.total_seconds() / (60 * mins)))
+            freq = f"{mins}min"
         else:
-            # Simplified for MVP
-            periods = int(delta.total_seconds() / 3600)
-            freq = "H"
+            periods = max(1, int(delta.total_seconds() / 3600))
+            freq = "h"
 
         dates = pd.date_range(start=start, periods=periods, freq=freq)
 
@@ -58,6 +67,7 @@ class SyntheticMarketDataProvider(MarketDataProvider):
                     low=Decimal(str(round(low_p, 4))),
                     close=Decimal(str(round(close_p, 4))),
                     volume=volume,
+                    provider="synthetic",
                 )
             )
 
@@ -68,3 +78,19 @@ class SyntheticMarketDataProvider(MarketDataProvider):
         now = datetime.now(timezone.utc)
         bars = self.get_bars(symbol, now - timedelta(days=1), now)
         return bars[-1] if bars else None
+
+    def get_quote(self, symbol: str) -> Optional[Quote]:
+        bar = self.get_latest_bar(symbol)
+        if not bar:
+            return None
+
+        price = bar.close
+        return Quote(
+            symbol=symbol,
+            timestamp=bar.timestamp,
+            bid=price - Decimal("0.05"),
+            ask=price + Decimal("0.05"),
+            bid_size=Decimal("100"),
+            ask_size=Decimal("100"),
+            provider="synthetic",
+        )

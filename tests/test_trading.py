@@ -1,7 +1,7 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
-from app.models.domain import Bar, OrderIntent, OrderType, PortfolioSnapshot, Side
+from app.models.domain import Bar, OrderType, PortfolioSnapshot, Side, TradeIntent
 from app.portfolio.service import PortfolioService
 from app.risk.engine import RiskEngine
 from app.strategies.sma import SMAStrategy
@@ -77,21 +77,35 @@ def test_risk_engine_rejection():
         unrealized_pnl=Decimal("0"),
         realized_pnl=Decimal("0"),
         gross_exposure=Decimal("0"),
+        net_exposure=Decimal("0"),
     )
 
     # Order for 20% of equity (exceeds 10%)
-    intent = OrderIntent(
+    intent = TradeIntent(
+        intent_id="test_intent",
         symbol="AAPL",
         side=Side.BUY,
         order_type=OrderType.MARKET,
-        quantity=Decimal("200"),
-        price=Decimal("100"),
+        requested_quantity=Decimal("200"),
         strategy_id="test",
+        market_data_timestamp=datetime.now(timezone.utc),
+        expires_at=datetime.now(timezone.utc) + timedelta(minutes=5),
     )
 
-    decision = risk.evaluate(intent, portfolio, [])
+    from app.models.domain import Quote
+
+    quote = Quote(
+        symbol="AAPL",
+        timestamp=datetime.now(timezone.utc),
+        bid=Decimal("100"),
+        ask=Decimal("100"),
+        bid_size=Decimal("100"),
+        ask_size=Decimal("100"),
+    )
+
+    decision = risk.evaluate(intent, portfolio, [], quote=quote)
     assert decision.approved is False
-    assert decision.reason_code == "MAX_POSITION_EXCEEDED"
+    assert "MAX_POSITION_PCT_EXCEEDED" in decision.reason_codes
 
 
 def test_portfolio_accounting():

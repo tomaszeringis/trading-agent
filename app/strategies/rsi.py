@@ -1,8 +1,9 @@
+import uuid
 from typing import Any, Dict, List, Optional
 
 import pandas as pd
 
-from app.models.domain import Bar, Side, Signal
+from app.models.domain import Bar, Side, Signal, SignalEvidence
 from app.strategies.base import Strategy
 
 
@@ -14,11 +15,17 @@ class RSIStrategy(Strategy):
         self.oversold = self.parameters.get("oversold", 30)
 
     def generate_signal(self, bars: List[Bar]) -> Signal:
+        symbol = bars[-1].symbol if bars else "UNKNOWN"
+        timestamp = bars[-1].timestamp if bars else pd.Timestamp.now()
+
         if len(bars) < self.window + 1:
             return Signal(
-                symbol=bars[-1].symbol if bars else "UNKNOWN",
+                signal_id=str(uuid.uuid4()),
+                symbol=symbol,
                 side=Side.HOLD,
-                timestamp=bars[-1].timestamp if bars else pd.Timestamp.now(),
+                direction="neutral",
+                timestamp=timestamp,
+                strategy_id=self.strategy_id,
             )
 
         df = pd.DataFrame([b.model_dump() for b in bars])
@@ -31,17 +38,33 @@ class RSIStrategy(Strategy):
         df["rsi"] = 100 - (100 / (1 + rs))
 
         last_row = df.iloc[-1]
-        prev_row = df.iloc[-2]
+        rsi = float(last_row["rsi"])
 
         side = Side.HOLD
-        if prev_row["rsi"] < self.oversold and last_row["rsi"] >= self.oversold:
+        direction = "neutral"
+        conditions = []
+
+        if rsi < self.oversold:
             side = Side.BUY
-        elif prev_row["rsi"] > self.overbought and last_row["rsi"] <= self.overbought:
+            direction = "long"
+            conditions.append("RSI_OVERSOLD")
+        elif rsi > self.overbought:
             side = Side.SELL
+            direction = "short"
+            conditions.append("RSI_OVERBOUGHT")
+
+        evidence = SignalEvidence(
+            features={"rsi": rsi, "close": float(last_row["close"])},
+            conditions=conditions,
+            reasoning=f"RSI({self.window})={rsi:.2f}",
+        )
 
         return Signal(
-            symbol=last_row["symbol"],
+            signal_id=str(uuid.uuid4()),
+            symbol=symbol,
             side=side,
-            price=last_row["close"],
+            direction=direction,
             timestamp=last_row["timestamp"],
+            strategy_id=self.strategy_id,
+            evidence=evidence,
         )

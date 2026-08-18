@@ -11,18 +11,24 @@ class PortfolioService:
         self.positions: Dict[str, Position] = {}
         self.realized_pnl = Decimal("0")
         self.snapshots: List[PortfolioSnapshot] = []
+        self.initial_equity = initial_cash
+        self.max_equity = initial_cash
 
     def update_with_fill(self, fill: Fill) -> None:
         symbol = fill.symbol
+        now = datetime.now(timezone.utc)
         if symbol not in self.positions:
             self.positions[symbol] = Position(
                 symbol=symbol,
                 quantity=Decimal("0"),
                 average_price=Decimal("0"),
                 current_price=fill.price,
+                market_value=Decimal("0"),
                 unrealized_pnl=Decimal("0"),
                 realized_pnl=Decimal("0"),
-                market_value=Decimal("0"),
+                gross_exposure=Decimal("0"),
+                net_exposure=Decimal("0"),
+                last_updated=now,
             )
 
         pos = self.positions[symbol]
@@ -39,7 +45,6 @@ class PortfolioService:
             self.cash -= fill.quantity * fill.price
         else:
             # Update quantity and realize P&L
-            # P&L = (Sell Price - Average Buy Price) * Quantity
             pnl = (fill.price - pos.average_price) * fill.quantity
             self.realized_pnl += pnl
             pos.realized_pnl += pnl
@@ -52,12 +57,16 @@ class PortfolioService:
         self.update_market_prices({symbol: fill.price})
 
     def update_market_prices(self, prices: Dict[str, Decimal]) -> None:
+        now = datetime.now(timezone.utc)
         for symbol, price in prices.items():
             if symbol in self.positions:
                 pos = self.positions[symbol]
                 pos.current_price = price
                 pos.market_value = pos.quantity * price
-                if pos.quantity > 0:
+                pos.gross_exposure = abs(pos.market_value)
+                pos.net_exposure = pos.market_value
+                pos.last_updated = now
+                if pos.quantity != 0:
                     pos.unrealized_pnl = (price - pos.average_price) * pos.quantity
                 else:
                     pos.unrealized_pnl = Decimal("0")
@@ -65,17 +74,28 @@ class PortfolioService:
     def get_snapshot(self) -> PortfolioSnapshot:
         positions_value = sum(pos.market_value for pos in self.positions.values())
         unrealized_pnl = sum(pos.unrealized_pnl for pos in self.positions.values())
-        gross_exposure = sum(abs(pos.market_value) for pos in self.positions.values())
+        gross_exposure = sum(pos.gross_exposure for pos in self.positions.values())
+        net_exposure = sum(pos.net_exposure for pos in self.positions.values())
         total_equity = self.cash + positions_value
+
+        self.max_equity = max(self.max_equity, total_equity)
+        drawdown = (
+            (self.max_equity - total_equity) / self.max_equity
+            if self.max_equity > 0
+            else Decimal("0")
+        )
 
         snapshot = PortfolioSnapshot(
             timestamp=datetime.now(timezone.utc),
             total_equity=total_equity,
             cash=self.cash,
-            positions_value=Decimal(str(positions_value)),
-            unrealized_pnl=Decimal(str(unrealized_pnl)),
+            positions_value=positions_value,
+            unrealized_pnl=unrealized_pnl,
             realized_pnl=self.realized_pnl,
-            gross_exposure=Decimal(str(gross_exposure)),
+            gross_exposure=gross_exposure,
+            net_exposure=net_exposure,
+            drawdown=drawdown,
+            daily_pnl=total_equity - self.initial_equity,  # Simplified daily P&L
         )
         self.snapshots.append(snapshot)
         return snapshot
